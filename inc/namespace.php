@@ -425,7 +425,9 @@ function fix_intermediate_size_url( $data, int $attachment_id ) {
 	}
 
 	$attachment = get_post( $attachment_id );
-	$data['url'] = fix_media_url( $data['url'], $attachment );
+	if ( isset( $data['url'] ) ) {
+		$data['url'] = fix_media_url( $data['url'], $attachment );
+	}
 	return $data;
 }
 
