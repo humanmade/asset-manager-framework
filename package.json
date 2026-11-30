@@ -5,13 +5,13 @@
   "author": "Human Made",
   "license": "GPL-2.0-or-later",
   "engines": {
-    "node": "~16"
+    "node": ">=24.18.0"
   },
   "scripts": {
     "build": "wp-scripts build",
     "start": "wp-scripts start"
   },
   "devDependencies": {
-    "@wordpress/scripts": "^7.1.0"
+    "@wordpress/scripts": "^37.2.0"
   }
 }
