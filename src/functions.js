@@ -24,7 +24,7 @@ export function extend_toolbar( toolbar, selector ) {
 
 export function get_click_handler( item ) {
 	let click_handler = item.click;
-	const attribute = ( item.requires.library ? 'library' : 'selection' );
+	const attribute = ( item.requires?.library ? 'library' : 'selection' );
 
 	return function( event ) {
 		const state = this.controller.state();
