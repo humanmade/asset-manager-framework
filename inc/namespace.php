@@ -278,7 +278,8 @@ function get_attachment_by_id( string $id ) :? WP_Post {
 	$query = new WP_Query(
 		[
 			'post_type' => 'attachment',
-			'name' => $id,
+			'post_status' => 'inherit',
+			'post_name__in' => [ $id ],
 			'posts_per_page' => 1,
 			'no_found_rows' => true,
 		]
