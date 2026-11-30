@@ -98,6 +98,11 @@ function enqueue_scripts() : void {
 
 	$data = apply_filters( 'amf/script/data', [
 		'providers' => ProviderRegistry::instance()->get_script_data(),
+		// WP 7.0 replaced the media toolbar float layout with a fixed 2x2 CSS grid.
+		'gridToolbar' => version_compare( get_bloginfo( 'version' ), '7.0', '>=' ),
+		'l10n' => [
+			'providerFilterLabel' => __( 'Media library', 'asset-manager-framework' ),
+		],
 	] );
 
 	wp_add_inline_script(
@@ -244,7 +249,7 @@ function maybe_replace_attachment_url( $url, int $attachment_id ) : string {
  * @param string|null $fallback_url a fallback URL if it's not an AMF asset
  * @return string|null the source URL or null
  */
-function get_amf_source_url( int $attachment_id, string $fallback_url = null ) :? string {
+function get_amf_source_url( int $attachment_id, ?string $fallback_url = null ) :? string {
 	$attachment = get_post( $attachment_id );
 	if ( ! is_amf_asset( $attachment ) ) {
 		return $fallback_url;
@@ -258,7 +263,20 @@ function get_amf_source_url( int $attachment_id, string $fallback_url = null ) :
 	return $fallback_url;
 }
 
+function get_local_attachment( string $id ) :? WP_Post {
+	// AMF IDs are prefixed `amf-`, so an all-digit ID is a local attachment ID, not a slug.
+	$attachment = ctype_digit( $id ) ? get_post( (int) $id ) : null;
+
+	return ( $attachment && 'attachment' === $attachment->post_type ) ? $attachment : null;
+}
+
 function get_attachment_by_id( string $id ) :? WP_Post {
+	$local = get_local_attachment( $id );
+
+	if ( $local ) {
+		return $local;
+	}
+
 	$query = new WP_Query(
 		[
 			'post_type' => 'attachment',
@@ -325,6 +343,25 @@ function ajax_query_attachments() : void {
 				],
 			],
 			WP_Http::INTERNAL_SERVER_ERROR
+		);
+	}
+
+	if ( ! headers_sent() ) {
+		$total_pages = ! empty( $args['posts_per_page'] )
+			? ceil( $items->get_total() / $args['posts_per_page'] )
+			: 0;
+
+		header(
+			sprintf(
+				'X-WP-Total: %d',
+				$items->get_total()
+			)
+		);
+		header(
+			sprintf(
+				'X-WP-TotalPages: %d',
+				$total_pages
+			)
 		);
 	}
 
@@ -435,9 +472,15 @@ function fix_attachment_image_src( $image, $attachment_id ) {
 	return $image;
 }
 
-function fix_intermediate_size_url( array $data, int $attachment_id ) : array {
+function fix_intermediate_size_url( $data, int $attachment_id ) {
+	if ( ! is_array( $data ) || ! isset( $data['url'] ) ) {
+		return $data;
+	}
+
 	$attachment = get_post( $attachment_id );
-	$data['url'] = fix_media_url( $data['url'], $attachment );
+	if ( isset( $data['url'] ) ) {
+		$data['url'] = fix_media_url( $data['url'], $attachment );
+	}
 	return $data;
 }
 
