@@ -10,10 +10,8 @@ declare( strict_types=1 );
 namespace AssetManagerFramework;
 
 use AssetManagerFramework\Interfaces\{
+	RequestOne,
 	Resize
-};
-use AssetManagerFramework\Traits\{
-	RequestOne
 };
 use Exception;
 use WP_Http;
@@ -368,19 +366,33 @@ function ajax_query_attachments() : void {
 	wp_send_json_success( $items->toArray() );
 }
 
-function ajax_get_attachment() {
-	if ( ! isset( $_REQUEST['id'] ) ) {
+/**
+ * A replacement Admin AJAX handler for fetching a single attachment.
+ *
+ * AMF items are fetched from the provider when it implements RequestOne.
+ * Everything else goes to the core handler.
+ *
+ * @return void
+ */
+function ajax_get_attachment() : void {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$id = isset( $_REQUEST['id'] ) ? wp_unslash( $_REQUEST['id'] ) : '';
+
+	if ( ! is_string( $id ) || strpos( $id, 'amf-' ) !== 0 ) {
+		wp_ajax_get_attachment();
+		return;
+	}
+
+	if ( ! current_user_can( 'upload_files' ) ) {
 		wp_send_json_error();
 	}
 
 	try {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
 		$provider = ProviderRegistry::instance()->get( wp_unslash( $_REQUEST['provider'] ?? '' ) );
-		if (
-			strpos( $_REQUEST['id'], 'amf-' ) === 0
-			&& method_exists( $provider, 'request_item' )
-		) {
-			$item = $provider->request_item( wp_unslash( $_REQUEST['id'] ) );
-			wp_send_json_success( $item );
+
+		if ( $provider instanceof RequestOne ) {
+			wp_send_json_success( $provider->request_item( $id ) );
 		}
 	} catch ( Exception $e ) {
 		wp_send_json_error(
