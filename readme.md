@@ -166,6 +166,34 @@ Local media is supported by default and can be used side by side with any additi
 
 The filter will take precedence over the constant.
 
+## Running the tests
+
+The tests run against a real WordPress install, so they need a MySQL or MariaDB server. The test suite empties the database it connects to, so give it a dedicated, empty one. Create the database named by `WP_TESTS_DB_NAME` before the first run, because the test suite empties it but does not create it. The tests need PHP 7.4 or later.
+
+To run the code style checks and the tests, install the dependencies and run the `test` script:
+
+```sh
+composer install
+composer test
+```
+
+To run only the tests, use `composer test:phpunit`.
+
+The tests read the database settings from these environment variables:
+
+| Variable               | Default          |
+|------------------------|------------------|
+| `WP_TESTS_DB_NAME`     | `wordpress_test` |
+| `WP_TESTS_DB_USER`     | `root`           |
+| `WP_TESTS_DB_PASSWORD` | empty            |
+| `WP_TESTS_DB_HOST`     | `127.0.0.1:3306` |
+
+For example, to use a server on port 3307:
+
+```sh
+WP_TESTS_DB_HOST=127.0.0.1:3307 composer test:phpunit
+```
+
 # License: GPLv2 #
 
 This program is free software; you can redistribute it and/or modify
