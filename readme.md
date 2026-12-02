@@ -14,6 +14,10 @@ Install with [Composer](https://getcomposer.org):
 composer require humanmade/asset-manager-framework
 ```
 
+Or download the zip from the [latest release](https://github.com/humanmade/asset-manager-framework/releases/latest) and install it as a plugin.
+
+See [CONTRIBUTING.md](CONTRIBUTING.md) for how to build the JavaScript and cut a release.
+
 ## Status
 
 Current status: **Alpha.** Generally very functional but several features still in development.

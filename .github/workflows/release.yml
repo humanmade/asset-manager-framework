@@ -1,0 +1,119 @@
+name: Release
+
+# Stamps the version into the plugin header, checks the committed JavaScript
+# build is current, then creates a tag that already points at the versioned
+# code and publishes a GitHub release with a zip attached.
+#
+# The tag is created once and never moved, because Packagist needs tags to
+# stay put. Only the tag is pushed, so master keeps the __VERSION__
+# placeholder.
+#
+# Run this manually from the Actions tab and supply the version to cut.
+
+on:
+    workflow_dispatch:
+        inputs:
+            version:
+                description: 'Version to release, without a leading "v" (e.g. 0.14.0)'
+                required: true
+                type: string
+
+concurrency:
+    group: release-${{ github.event.inputs.version }}
+    cancel-in-progress: false
+
+jobs:
+    release:
+        name: Tag and publish
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+        steps:
+            - name: Validate version input
+              env:
+                  VERSION: ${{ github.event.inputs.version }}
+              run: |
+                  # Past releases include four part versions such as 0.13.6.1, so allow an optional fourth part.
+                  if ! printf '%s' "$VERSION" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$'; then
+                      echo "::error::Version must be X.Y.Z or X.Y.Z.W without a leading 'v'. Got: '$VERSION'"
+                      exit 1
+                  fi
+                  echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+                  # Existing tags have no "v" prefix.
+                  echo "TAG=$VERSION" >> "$GITHUB_ENV"
+
+            - name: Check out source
+              uses: actions/checkout@v7
+              with:
+                  ref: master
+                  fetch-depth: 0
+
+            - name: Ensure the tag does not already exist
+              run: |
+                  if git ls-remote --tags origin | grep -q "refs/tags/${TAG}$"; then
+                      echo "::error::Tag ${TAG} already exists. Tags are never moved, so bump the version and try again."
+                      exit 1
+                  fi
+
+            - name: Set up Node
+              uses: actions/setup-node@v7
+              with:
+                  node-version: 16
+                  cache: npm
+
+            - name: Build JavaScript
+              run: |
+                  npm ci
+                  npm run build
+
+            - name: Ensure the committed build is current
+              run: |
+                  if [ -n "$(git status --porcelain build/)" ]; then
+                      git status --short build/
+                      git diff build/
+                      echo "::error::build/ on master does not match a fresh build. Run 'npm ci && npm run build', commit build/ and try again."
+                      exit 1
+                  fi
+
+            - name: Stamp version into the plugin header
+              run: |
+                  sed -i "s/__VERSION__/${VERSION}/g" plugin.php
+                  if ! grep -Eq "^ \* Version: +${VERSION//./\\.}$" plugin.php; then
+                      echo "::error::plugin.php has no __VERSION__ placeholder in its Version header."
+                      exit 1
+                  fi
+                  grep -n "Version:" plugin.php
+
+            - name: Create the release commit and tag
+              run: |
+                  git config user.name "github-actions[bot]"
+                  git config user.email "github-actions[bot]@users.noreply.github.com"
+
+                  git add plugin.php
+                  git commit -m "Release ${TAG}"
+
+                  git tag -a "${TAG}" -m "Release ${TAG}"
+
+                  # Push only the tag and the objects it reaches.
+                  git push origin "refs/tags/${TAG}"
+
+            - name: Build distribution zip
+              run: |
+                  mkdir -p dist
+                  # git archive follows the export-ignore rules in .gitattributes,
+                  # so the zip matches the tagged tree minus development files.
+                  git archive --format=zip \
+                      --prefix=asset-manager-framework/ \
+                      -o "dist/asset-manager-framework-${TAG}.zip" \
+                      "${TAG}"
+                  echo "Created dist/asset-manager-framework-${TAG}.zip"
+
+            - name: Publish GitHub release
+              uses: softprops/action-gh-release@v3
+              with:
+                  tag_name: ${{ env.TAG }}
+                  name: ${{ env.TAG }}
+                  generate_release_notes: true
+                  files: dist/asset-manager-framework-${{ env.TAG }}.zip
+              env:
+                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

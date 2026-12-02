@@ -8,7 +8,7 @@
  *
  * Plugin Name:  Asset Manager Framework
  * Description:  A framework for overriding the WordPress media library with an external asset provider.
- * Version:      0.13.7
+ * Version:      __VERSION__
  * Plugin URI:   https://github.com/humanmade/asset-manager-framework
  * Author:       Human Made
  * Author URI:   https://humanmade.com/
@@ -32,6 +32,20 @@ namespace AssetManagerFramework;
 
 if ( is_readable( __DIR__ . '/vendor/autoload.php' ) ) {
 	include_once __DIR__ . '/vendor/autoload.php';
+} else {
+	// Installed from the release zip without Composer.
+	spl_autoload_register(
+		function ( string $class ): void {
+			$prefix = __NAMESPACE__ . '\\';
+			if ( strpos( $class, $prefix ) !== 0 ) {
+				return;
+			}
+			$file = __DIR__ . '/inc/' . str_replace( '\\', '/', substr( $class, strlen( $prefix ) ) ) . '.php';
+			if ( is_readable( $file ) ) {
+				require_once $file;
+			}
+		}
+	);
 }
 
 require_once __DIR__ . '/inc/namespace.php';
