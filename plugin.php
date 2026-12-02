@@ -34,16 +34,18 @@ if ( is_readable( __DIR__ . '/vendor/autoload.php' ) ) {
 	include_once __DIR__ . '/vendor/autoload.php';
 } else {
 	// Installed from the release zip without Composer.
-	spl_autoload_register( function ( string $class ) : void {
-		$prefix = __NAMESPACE__ . '\\';
-		if ( strpos( $class, $prefix ) !== 0 ) {
-			return;
+	spl_autoload_register(
+		function ( string $class ): void {
+			$prefix = __NAMESPACE__ . '\\';
+			if ( strpos( $class, $prefix ) !== 0 ) {
+				return;
+			}
+			$file = __DIR__ . '/inc/' . str_replace( '\\', '/', substr( $class, strlen( $prefix ) ) ) . '.php';
+			if ( is_readable( $file ) ) {
+				require_once $file;
+			}
 		}
-		$file = __DIR__ . '/inc/' . str_replace( '\\', '/', substr( $class, strlen( $prefix ) ) ) . '.php';
-		if ( is_readable( $file ) ) {
-			require_once $file;
-		}
-	} );
+	);
 }
 
 require_once __DIR__ . '/inc/namespace.php';
