@@ -12,6 +12,6 @@
     "start": "wp-scripts start"
   },
   "devDependencies": {
-    "@wordpress/scripts": "^37.2.0"
+    "@wordpress/scripts": "^37.3.0"
   }
 }
