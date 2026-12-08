@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace AssetManagerFramework;
 
 use AssetManagerFramework\Interfaces\{
+	RequestOne,
 	Resize
 };
 
@@ -64,6 +65,7 @@ final class ProviderRegistry {
 						'update' => $provider->supports_asset_update(),
 						'delete' => $provider->supports_asset_delete(),
 						'dynamicResizing' => $provider instanceof Resize,
+						'requestOne' => $provider instanceof RequestOne,
 						'filterDate' => $provider->supports_filter_date(),
 						'filterSearch' => $provider->supports_filter_search(),
 						'filterType' => $provider->supports_filter_type(),
