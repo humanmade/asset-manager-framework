@@ -13,7 +13,7 @@
  * Author:       Human Made
  * Author URI:   https://humanmade.com/
  * Text Domain:  asset-manager-framework
- * Requires PHP: 7.2
+ * Requires PHP: 7.4
  *
  * This program is free software; you can redistribute it and/or modify
  * it under the terms of the GNU General Public License as published by
