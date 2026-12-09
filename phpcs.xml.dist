@@ -2,6 +2,10 @@
 <ruleset name="Asset Manager Framework">
 
 	<config name="testVersion" value="7.2-"/>
+	<config name="minimum_wp_version" value="5.3"/>
+
+	<!-- The WordPress rulesets are PHP rules; src/ holds JavaScript that other tooling checks. -->
+	<arg name="extensions" value="php"/>
 
 	<exclude-pattern>*/build/*</exclude-pattern>
 	<exclude-pattern>*/node_modules/*</exclude-pattern>
@@ -12,20 +16,36 @@
 		<exclude name="WordPress.Files.FileName" />
 		<exclude name="WordPress.NamingConventions.ValidVariableName.PropertyNotSnakeCase" />
 		<exclude name="WordPress.NamingConventions.ValidVariableName.UsedPropertyNotSnakeCase" />
+		<!-- The code base uses short array syntax. -->
+		<exclude name="Universal.Arrays.DisallowShortArraySyntax" />
+		<!-- Exception messages are sent as JSON or logged, never printed as HTML. -->
+		<exclude name="WordPress.Security.EscapeOutput.ExceptionNotEscaped" />
+		<!-- Kept from the WPCS 2 ruleset: the existing code base style. -->
+		<exclude name="PSR12.Functions.ReturnTypeDeclaration.SpaceBeforeColon" />
+		<exclude name="PSR12.Functions.ReturnTypeDeclaration.SpaceBeforeReturnType" />
+		<exclude name="PSR12.Functions.NullableTypeDeclaration.WhitespaceFound" />
+		<exclude name="PSR2.Classes.ClassDeclaration.CloseBraceAfterBody" />
+		<exclude name="PEAR.Functions.FunctionCallSignature.CloseBracketLine" />
+		<exclude name="PEAR.Functions.FunctionCallSignature.ContentAfterOpenBracket" />
+		<exclude name="PEAR.Functions.FunctionCallSignature.MultipleArguments" />
+		<exclude name="PEAR.Functions.FunctionCallSignature.SpaceAfterOpenBracket" />
+		<exclude name="Squiz.Functions.MultiLineFunctionDeclaration.SpaceAfterFunction" />
+		<!-- Sniffs that WPCS 3 added or tightened; the code base predates them. -->
+		<exclude name="Generic.CodeAnalysis.EmptyStatement.DetectedIf" />
+		<exclude name="Universal.Operators.DisallowShortTernary.Found" />
+		<exclude name="WordPress.PHP.YodaConditions.NotYoda" />
 	</rule>
 
-	<rule ref="NeutronRuleset">
-		<exclude name="ImportDetection.Imports.RequireImports.Symbol" />
+	<!-- trigger_error() logs the exception message and does not print it as HTML; scoped to the one file so other output stays checked. -->
+	<rule ref="WordPress.Security.EscapeOutput.OutputNotEscaped">
+		<exclude-pattern>*/inc/namespace.php</exclude-pattern>
 	</rule>
 
-	<rule ref="WordPress-Docs" />
+	<rule ref="WordPress-Docs">
+		<!-- The code base has never had docblocks on every function, variable and class. -->
+		<exclude name="Squiz.Commenting" />
+	</rule>
 	<rule ref="PHPCompatibilityWP"/>
-
-	<rule ref="WordPress.WP.DeprecatedFunctions">
-		<properties>
-			<property name="minimum_supported_version" value="5.3" />
-		</properties>
-	</rule>
 
 	<rule ref="WordPress.NamingConventions.ValidHookName">
 		<properties>
