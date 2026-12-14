@@ -10,6 +10,7 @@ declare( strict_types=1 );
 namespace AssetManagerFramework;
 
 use AssetManagerFramework\Interfaces\{
+	RequestOne,
 	Resize
 };
 use Exception;
@@ -26,6 +27,8 @@ function bootstrap() : void {
 	// Replace the default wp_ajax_query_attachments handler with our own.
 	remove_action( 'wp_ajax_query-attachments', 'wp_ajax_query_attachments', 1 );
 	add_action( 'wp_ajax_query-attachments', __NAMESPACE__ . '\\ajax_query_attachments', 1 );
+	remove_action( 'wp_ajax_get-attachment', 'wp_ajax_get_attachment', 1 );
+	add_action( 'wp_ajax_get-attachment', __NAMESPACE__ . '\\ajax_get_attachment', 1 );
 
 	// Handle the 'select' event Ajax call in the media manager.
 	add_action( 'wp_ajax_amf-select', __NAMESPACE__ . '\\ajax_select' );
@@ -275,7 +278,8 @@ function get_attachment_by_id( string $id ) :? WP_Post {
 	$query = new WP_Query(
 		[
 			'post_type' => 'attachment',
-			'name' => $id,
+			'post_status' => 'inherit',
+			'post_name__in' => [ $id ],
 			'posts_per_page' => 1,
 			'no_found_rows' => true,
 		]
@@ -361,6 +365,49 @@ function ajax_query_attachments() : void {
 	}
 
 	wp_send_json_success( $items->toArray() );
+}
+
+/**
+ * A replacement Admin AJAX handler for fetching a single attachment.
+ *
+ * AMF items are fetched from the provider when it implements RequestOne.
+ * Everything else goes to the core handler.
+ *
+ * @return void
+ */
+function ajax_get_attachment() : void {
+	// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+	$id = isset( $_REQUEST['id'] ) ? wp_unslash( $_REQUEST['id'] ) : '';
+
+	if ( ! is_string( $id ) || strpos( $id, 'amf-' ) !== 0 ) {
+		wp_ajax_get_attachment();
+		return;
+	}
+
+	if ( ! current_user_can( 'upload_files' ) ) {
+		wp_send_json_error();
+	}
+
+	try {
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended
+		$provider = ProviderRegistry::instance()->get( wp_unslash( $_REQUEST['provider'] ?? '' ) );
+
+		if ( $provider instanceof RequestOne ) {
+			wp_send_json_success( $provider->request_item( $id ) );
+		}
+	} catch ( Exception $e ) {
+		wp_send_json_error(
+			[
+				[
+					'code' => $e->getCode(),
+					'message' => $e->getMessage(),
+				],
+			],
+			WP_Http::INTERNAL_SERVER_ERROR
+		);
+	}
+
+	wp_ajax_get_attachment();
 }
 
 function is_amf_asset( ?WP_Post $attachment ) : bool {

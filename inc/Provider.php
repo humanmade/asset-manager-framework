@@ -9,7 +9,11 @@ declare( strict_types=1 );
 
 namespace AssetManagerFramework;
 
+use AssetManagerFramework\Interfaces\{
+	RequestOne
+};
 use Exception;
+use LogicException;
 use RangeException;
 use WP_HTTP_Requests_Response;
 use WP_Query;
@@ -175,6 +179,40 @@ abstract class Provider {
 		}
 
 		return $items;
+	}
+
+	/**
+	 * Fetches a single media item for use in the media manager.
+	 *
+	 * Only available to providers that implement the RequestOne interface.
+	 *
+	 * @param string $id The AMF ID of the item, including the `amf-` prefix.
+	 * @throws LogicException Thrown if the provider does not implement RequestOne.
+	 * @throws Exception Thrown by the provider if the item cannot be fetched.
+	 * @return Media The media item.
+	 */
+	final public function request_item( string $id ) : Media {
+		if ( ! $this instanceof RequestOne ) {
+			throw new LogicException(
+				sprintf(
+					/* translators: %s: Interface name */
+					__( 'The provider must implement %s to fetch a single item.', 'asset-manager-framework' ),
+					RequestOne::class
+				)
+			);
+		}
+
+		$item = $this->request_one( preg_replace( '/^amf-/', '', $id ) );
+		$item->provider = $this->get_id();
+
+		$attachment = get_attachment_by_id( $item->id );
+
+		if ( $attachment ) {
+			$item->id = $attachment->ID;
+			$item->attachmentExists = true;
+		}
+
+		return $item;
 	}
 
 	/**
