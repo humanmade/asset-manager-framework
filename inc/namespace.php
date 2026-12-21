@@ -48,6 +48,7 @@ function bootstrap() : void {
 
 	// Dynamic image support.
 	add_filter( 'image_downsize', __NAMESPACE__ . '\\dynamic_downsize', 9, 3 );
+	add_filter( 'image_downsize', __NAMESPACE__ . '\\fallback_downsize', 10, 3 );
 	add_filter( 'wp_calculate_image_srcset', __NAMESPACE__ . '\\dynamic_srcset', 9, 5 );
 }
 
@@ -565,6 +566,24 @@ function dynamic_downsize( $downsize, $attachment_id, $size ) {
 		$height,
 		$is_intermediate,
 	];
+}
+
+/**
+ * Use the corrected intermediate URL before core treats it as a relative filename.
+ */
+function fallback_downsize( $downsize, $attachment_id, $size ) {
+	if ( $downsize || ! $attachment_id || 'full' === $size || ! is_amf_asset( get_post( $attachment_id ) ) || ! wp_attachment_is_image( $attachment_id ) ) {
+		return $downsize;
+	}
+
+	$image = image_get_intermediate_size( $attachment_id, $size );
+	if ( empty( $image['url'] ) || ! isset( $image['width'], $image['height'] ) ) {
+		return $downsize;
+	}
+
+	list( $width, $height ) = image_constrain_size_for_editor( $image['width'], $image['height'], $size );
+
+	return [ $image['url'], $width, $height, true ];
 }
 
 function dynamic_srcset( array $sources, array $size_array, string $image_src, array $image_meta, int $attachment_id ) : array {
